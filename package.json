@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "NolMart Dropshipping Website",
   "scripts": {
-    "build": "node scripts/build-products.js && node scripts/build-guides.js",
+    "build": "node scripts/build-products.js && node scripts/build-guides.js && node scripts/build-sitemap.js",
     "dev": "node scripts/build-products.js && node scripts/build-guides.js && npx serve .",
     "compile": "node scripts/build-products.js && node scripts/build-guides.js"
   },

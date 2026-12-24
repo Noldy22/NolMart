@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="css/product.css?v=8">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="css/premium.css?v=8">
-    <script src="js/premium.js?v=8" defer></script>
+    <script src="js/premium.js?v=9" defer></script>
 </head>
 <body>
     <div class="main-header sub-container">
@@ -92,7 +92,6 @@
             <div class="loading-circle"></div>
             <div class="loading-moving-circle"></div>
         </div>
-        <span>Loading content, please wait...</span>
     </div>
 
     <main>
@@ -102,20 +101,20 @@
                 <ul class="page-listing">
                     <li><a href="/">Home</a></li>
                     <li><a href="/products">Products</a></li>
-                    <li class="active"><a>Product Name</a></li>
+                    <li class="active"><a></a></li>
                 </ul>
                 <p id="errorMessage" style="text-align: center; margin-top: 50px; color: red; display: none;"></p>
                 <div id="productDetailContainer" class="product-detail-grid" style="display: none;">
-                    <h1 class="productDetailName mobile-version">Product Name</h1>
+                    <h1 class="productDetailName mobile-version"></h1>
                     <div class="product-image-gallery">
-                        <img id="productMainImage" src="img/placeholder-image.png" alt="Product Image" class="main-image">
+                        <img id="productMainImage" src="img/placeholder-image.png" alt="" class="main-image">
                         <div id="thumbnailGallery" class="thumbnail-gallery"></div>
                     </div>
                     <div class="product-info">
-                        <h1 class="productDetailName">Product Name</h1>
+                        <h1 class="productDetailName"></h1>
                         <p id="productCategory" class="product-category"></p>
-                        <p class="product-price" id="productPrice">Tzs 0.00</p>
-                        <p class="product-description" id="productDescription">Detailed description of the product will appear here.</p>
+                        <p class="product-price" id="productPrice"></p>
+                        <div class="product-description" id="productDescription"></div>
                         <button id="addToCartBtn" class="button secondary-button">Add to Cart</button>
                         <a href="/products" class="button primary-button back-to-products">Back to Products</a>
                     </div>
@@ -231,9 +230,9 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=8"></script>
-    <script type="module" src="js/notifications.js?v=8"></script>
-    <script type="module" src="js/product.js?v=8"></script>
+    <script type="module" src="js/main.js?v=9"></script>
+    <script type="module" src="js/notifications.js?v=9"></script>
+    <script type="module" src="js/product.js?v=9"></script>
     <script>
         document.getElementById('current-year-footer').textContent = new Date().getFullYear();
     </script>

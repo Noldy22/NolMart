@@ -1,6 +1,6 @@
-import { showPageAfterLoad } from './loadPage.js?v=8';
-import { hideContainerDuringLoad } from './loadContainer.js?v=8';
-import { showContainerAfterLoad } from './loadContainer.js?v=8';
+import { showPageAfterLoad } from './loadPage.js?v=9';
+import { hideContainerDuringLoad } from './loadContainer.js?v=9';
+import { showContainerAfterLoad } from './loadContainer.js?v=9';
 
 let allGuides = [];
 
