@@ -1,10 +1,11 @@
 // js/public-products.js
 
-import { addItemToCart } from './cart.js?v=8';
-import { showNotification } from './notifications.js?v=8';
-import { WHATSAPP_NUMBER } from './config.js?v=8'; // Import the centralized WhatsApp number
-import { showPageAfterLoad } from './loadPage.js?v=8';
-import { scrollToTop } from './scrollToTop.js?v=8';
+import { addItemToCart } from './cart.js?v=9';
+import { showNotification } from './notifications.js?v=9';
+import { WHATSAPP_NUMBER } from './config.js?v=9'; // Import the centralized WhatsApp number
+import { showPageAfterLoad } from './loadPage.js?v=9';
+import { scrollToTop } from './scrollToTop.js?v=9';
+import { setNoindex } from './seo.js?v=9';
 
 // Global const/vars
 
@@ -714,6 +715,27 @@ function lowercaseUrlKeys() {
     window.history.replaceState({}, '', newUrl);
 }
 
+// Categories that existed before the November 2026 reorganisation, and where they lead now
+const OLD_CATEGORY_PAGES = new Map([
+    ['electronics', '/products'],
+    ['home', '/products?category=Kitchen%20%26%20Appliances'],
+]);
+
+/**
+ * Sends visitors of a category that no longer exists to its replacement.
+ * @returns {boolean} true when the visitor is being sent to another page.
+ */
+function redirectOldCategory() {
+    const category = new URLSearchParams(window.location.search).get('category')?.trim().toLowerCase();
+    const newPage = OLD_CATEGORY_PAGES.get(category);
+
+    // A category that has products is a real one, whatever its name
+    if (!newPage || allProducts.some(p => p.category.toLowerCase() === category)) return false;
+
+    window.location.replace(newPage);
+    return true;
+}
+
 /**
  * Initializes the content for the main products page.
  */
@@ -907,6 +929,10 @@ function updateProductDisplay(sort=false, event=null, page=1) {
 
     displayProducts(container, filteredProducts, false);
     controlPagePagination(page);
+
+    // Unknown category or a filter without results: keep this empty page out of Google.
+    // (No products at all means they failed to load, which says nothing about this page.)
+    setNoindex(filteredProducts.length === 0 && allProducts.length > 0);
 }
 
 function setNavDropdownLinks() {
@@ -1067,6 +1093,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (document.getElementById('productsContainer')) {
         lowercaseUrlKeys();
+        if (redirectOldCategory()) return;
         initProductsPage();
         showPageAfterLoad();
     }

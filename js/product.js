@@ -1,9 +1,10 @@
 // js/product-detail.js
 
-import { addItemToCart } from './cart.js?v=8';
-import { showNotification } from './notifications.js?v=8';
-import { createProductCard } from './public-products.js?v=8'; // Import the shared function
-import { showPageAfterLoad } from './loadPage.js?v=8';
+import { addItemToCart } from './cart.js?v=9';
+import { showNotification } from './notifications.js?v=9';
+import { createProductCard } from './public-products.js?v=9'; // Import the shared function
+import { showPageAfterLoad } from './loadPage.js?v=9';
+import { formatPrice, productMetaDescription, productTitle, setNoindex, styleDescription } from './seo.js?v=9';
 
 /**
  * Fetches all products from the static JSON file.
@@ -58,33 +59,20 @@ async function fetchAndDisplayRelatedProducts(currentProductId, category) {
 }
 
 
-function styleDescription(description) {
-    if (!description) {
-        return 'No description available.';
-    }
-    // Trim the description to remove leading/trailing whitespace
-    const trimmedDescription = description.trim();
-    const lines = trimmedDescription.split('\n').filter(line => line.trim().length > 0);
+// The product in the address does not exist
+function showProductNotFound(errorMessage) {
+    setNoindex(true);
+    document.title = 'NolMart - Product not found';
 
-    if (lines.length === 0) {
-        return 'No description available.';
+    const relatedProducts = document.querySelector('.related-products-section');
+    if (relatedProducts) relatedProducts.style.display = 'none';
+
+    if (errorMessage) {
+        errorMessage.innerHTML = 'Sorry, this product does not exist or is no longer available. <a href="/products">Browse all products</a>';
+        errorMessage.style.display = 'block';
     }
 
-    // Check if the content is intended to be a list
-    const isList = lines.every(line => line.trim().startsWith('-'));
-
-    if (isList) {
-        // Process as a list
-        const listItems = lines.map(line => {
-            // Remove the "- " prefix and wrap in <li>
-            const itemContent = line.trim().substring(1).trim();
-            return `<li>${itemContent}</li>`;
-        }).join('');
-        return `<ul>${listItems}</ul>`;
-    } else {
-        // If not a list, treat as paragraphs, replacing newlines with <br>
-        return trimmedDescription.replace(/\n/g, '<br>');
-    }
+    showPageAfterLoad();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -106,19 +94,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentProduct = null;
 
     if (!productId) {
-        if (errorMessage) {
-            errorMessage.textContent = "Product ID is missing in the URL.";
-            errorMessage.style.display = 'block';
-        }
-        showNotification("Product ID is missing in the URL.", 'error');
+        showProductNotFound(errorMessage);
         return;
     }
     if (errorMessage) errorMessage.style.display = 'none';
-    if (productDetailContainer) productDetailContainer.style.display = 'none';
+
+    const productsRequest = fetchAllProducts();
+
+    // The server already shows the button, so a tap can come before the products have loaded:
+    // wait for them instead of ignoring it.
+    addToCartBtn.addEventListener('click', async () => {
+        const product = (await productsRequest).find(p => p.id === productId);
+        if (product) {
+            addItemToCart(product);
+            showNotification(`${product.name} added to cart!`, 'success');
+        }
+    });
 
     try {
         // Fetch all products and find the one matching the ID
-        const allProducts = await fetchAllProducts();
+        const allProducts = await productsRequest;
+        if (allProducts.length === 0) throw new Error('products could not be loaded');
         currentProduct = allProducts.find(p => p.id === productId);
 
         if (currentProduct) {
@@ -160,12 +156,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             //productName.textContent = currentProduct.name || 'N/A';
             pageListingName.textContent = currentProduct.name || 'N/A';
 
-            productPrice.textContent = `Tzs ${parseFloat(currentProduct.price).toLocaleString('en-TZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            productPrice.textContent = formatPrice(currentProduct.price);
             // The old productCategory text is now replaced by the breadcrumb
             productCategory.textContent = `Category: ${currentProduct.category || 'N/A'}`;
-            productDescription.innerHTML = styleDescription(currentProduct.description || 'No description available.');
+            productDescription.innerHTML = styleDescription(currentProduct.description);
 
-            productMainImage.src = 'img/placeholder-image.png';
             thumbnailGallery.innerHTML = '';
 
             if (currentProduct.imageUrls && Array.isArray(currentProduct.imageUrls) && currentProduct.imageUrls.length > 0) {
@@ -195,8 +190,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             productMainImage.alt = currentProduct.name || 'Product Image';
             addToCartBtn.setAttribute('data-product-id', productId);
 
-            document.title = `NolMart - ${currentProduct.name}`;
-            const metaDescriptionContent = `Discover ${currentProduct.name} at NolMart. ${currentProduct.description.substring(0, 100)}... Order now for easy delivery in Tanzania.`;
+            document.title = productTitle(currentProduct);
+            const metaDescriptionContent = productMetaDescription(currentProduct);
 
             let metaTag = document.querySelector('meta[name="description"]');
             if (!metaTag) {
@@ -206,13 +201,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             metaTag.setAttribute('content', metaDescriptionContent);
 
-            addToCartBtn.addEventListener('click', () => {
-                if (currentProduct) {
-                    addItemToCart(currentProduct);
-                    showNotification(`${currentProduct.name} added to cart!`, 'success');
-                }
-            });
-
             // Fetch and display related products
             if (currentProduct.category) {
                 await fetchAndDisplayRelatedProducts(productId, currentProduct.category);
@@ -221,11 +209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 showPageAfterLoad()
             }
         } else {
-            if (errorMessage) {
-                errorMessage.textContent = "Product not found.";
-                errorMessage.style.display = 'block';
-            }
-            showNotification("Product not found.", 'error');
+            showProductNotFound(errorMessage);
         }
     } catch (error) {
         console.error("Error fetching product details:", error);
@@ -235,5 +219,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             errorMessage.style.display = 'block';
         }
         showNotification(`Error loading product details: ${error.message}`, 'error');
+        showPageAfterLoad(); // stop the loading circle, so the message can be seen
     }
 });

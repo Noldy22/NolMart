@@ -1,8 +1,9 @@
-import { showNotification } from './notifications.js?v=8';
-import { showPageAfterLoad } from './loadPage.js?v=8';
-import { hidePageDuringLoad } from './loadPage.js?v=8';
-import { createProductCard } from './public-products.js?v=8';
-import { productsByRow } from './public-products.js?v=8';
+import { showNotification } from './notifications.js?v=9';
+import { showPageAfterLoad } from './loadPage.js?v=9';
+import { hidePageDuringLoad } from './loadPage.js?v=9';
+import { createProductCard } from './public-products.js?v=9';
+import { productsByRow } from './public-products.js?v=9';
+import { DEFAULT_GUIDE_LANGUAGE, guideMetaDescription, guideTitle, setNoindex } from './seo.js?v=9';
 
 /**
  * Fetches all products from the static JSON file.
@@ -146,9 +147,30 @@ function createGuideCard(guide) { // <-- "export" keyword added here
 
 let allProducts = [];
 
+// The guide in the address does not exist
+function showGuideNotFound(errorMessage) {
+    setNoindex(true);
+    document.title = 'NolMart - Guide not found';
+
+    document.querySelectorAll('#guideContentContainer, .page-tracker-container, .mobile-tracker-opener, .related-products-section')
+        .forEach(el => { el.style.display = 'none'; });
+
+    if (errorMessage) {
+        errorMessage.innerHTML = 'Sorry, this guide does not exist or has been removed. <a href="/guides">Browse all guides</a>';
+        errorMessage.style.display = 'block';
+    }
+
+    showPageAfterLoad();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const guideId = urlParams.get('title');
+
+    if (!guideId) {
+        window.location.replace('/guides');
+        return;
+    }
 
     const guideContentContainer = document.getElementById('guideContentContainer');
     const errorMessage = document.getElementById('errorMessage');
@@ -156,15 +178,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pageListingName = document.querySelector('.page-listing li.active a'); //
 
     let currentGuide = null;
-
-    if (!guideId) {
-        if (errorMessage) {
-            errorMessage.textContent = "Guide ID is missing in the URL.";
-            errorMessage.style.display = 'block';
-        }
-        showNotification("Guide ID is missing in the URL. ", 'error');
-        return;
-    }
 
     if (errorMessage) errorMessage.style.display = 'none';
     if (guideContentContainer) guideContentContainer.style.display = 'block';
@@ -175,8 +188,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     //main content
     try {
         // Fetch all products and find the one matching the ID
-        const defaultLanguage = 'sw'
-        const allGuides = await fetchAllGuides(defaultLanguage);
+        const allGuides = await fetchAllGuides(DEFAULT_GUIDE_LANGUAGE);
+        if (allGuides.length === 0) throw new Error('guides could not be loaded');
         currentGuide = allGuides.find(p => p.id === guideId);
 
         if (currentGuide) {
@@ -187,8 +200,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             setGuideContent(currentGuide);
 
             //Meta
-            document.title = `NolMart - ${currentGuide.name}`;
-            const metaDescriptionContent = `${currentGuide.sections[0].paragraph.substring(0, 100)}... Order now for easy delivery in Tanzania.`;
+            document.title = guideTitle(currentGuide);
+            const metaDescriptionContent = guideMetaDescription(currentGuide);
 
             let metaTag = document.querySelector('meta[name="description"]');
             if (!metaTag) {
@@ -211,12 +224,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const translateButtonContainer = document.querySelector('select[name="language-choices"]');
             switchLanguageButtons(translateButtonContainer,guideId); // event listener
         } else {
-            if (errorMessage) {
-                errorMessage.textContent = "Guide not found.";
-                errorMessage.style.display = 'block';
-            }
-            
-            showNotification("Guide not found.", 'error');
+            showGuideNotFound(errorMessage);
         }
 
     } catch (error) {
@@ -227,6 +235,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             errorMessage.style.display = 'block';
         }
         showNotification(`Error loading guide details: ${error.message}`, 'error');
+        showPageAfterLoad(); // stop the loading circle, so the message can be seen
     }
 
     attachPageTrackerLayoutListeners();
@@ -475,7 +484,7 @@ function setLatestProductsSection(currentGuide) {
     const latestProducts = allProducts.filter(p => p.subcategory === currentGuide.category).slice(0,4);
 
     if (latestProducts.length <= 0) {
-        container.innerHTML = `
+        lastestProductsSection.innerHTML = `
         <div class="empty-guides-section">
             <span>There are no related guides for this topic yet.</span> 
             <a href="guides.html" class="link-text">
@@ -483,7 +492,7 @@ function setLatestProductsSection(currentGuide) {
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M20 12L4 12M20 12L14 18M20 12L14 6" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
             </a>
         </div>`;
-        container.classList.remove('product-grid')
+        lastestProductsSection.classList.remove('product-grid')
     } else {
         latestProducts.forEach(product => {
             const listItem = createProductCard(product);

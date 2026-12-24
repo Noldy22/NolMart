@@ -1,10 +1,10 @@
 // js/main.js
 
-import { highlightActiveNav, initSwiperCarousel, setupMobileNavigation } from './ui.js?v=8';
-import { getCartTotalQuantity, getCart } from './cart.js?v=8';
-import { renderFloatingCart } from './cart-page.js?v=8';
-import { attachSearchEventListeners } from './public-products.js?v=8';
-import './pwa.js?v=8';
+import { highlightActiveNav, initSwiperCarousel, setupMobileNavigation } from './ui.js?v=9';
+import { getCartTotalQuantity, getCart } from './cart.js?v=9';
+import { renderFloatingCart } from './cart-page.js?v=9';
+import { attachSearchEventListeners } from './public-products.js?v=9';
+import './pwa.js?v=9';
 
 /**
  * Updates the number displayed in the cart icon in the navigation bar.
